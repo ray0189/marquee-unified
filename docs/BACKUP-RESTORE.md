@@ -170,3 +170,10 @@ start), crash inside the transaction (nothing changed, retried), refusal while o
 `SESSION_SECRET` policy, scheduler and retention, failure alerts, the four AWS SigV4 worked examples, the S3 client
 against a mock server, and the admin API. PostgreSQL-only statements (advisory lock, `pg_stat_activity`, sequence
 reset) are checked against a stand-in connection; the full flow on PostgreSQL needs Docker and was not run here.
+
+## Checking an upgrade against a copy of your database
+
+`scripts/migration_check.py` upgrades a scratch copy and proves rollback (CI runs it on a synthetic database
+built by production main). To run it on a copy of your own data, restore a `pg_dump` into a scratch Postgres
+(never the live one), set `DATABASE_URL` to it, and run the `snapshot`, `migrate`, `verify` and `rollback`
+phases as described at the top of the script. It prints only row counts and hashes.

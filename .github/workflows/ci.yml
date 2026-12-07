@@ -53,6 +53,35 @@ jobs:
       - run: pip install -r requirements-dev.txt
       - run: pytest -q
 
+  migration:
+    # Upgrade a production-schema database (production main at a198707) to this version, then roll back:
+    # every original row must be unchanged and production code must still run on it.
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env: { POSTGRES_USER: marquee, POSTGRES_PASSWORD: marquee, POSTGRES_DB: marquee }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U marquee" --health-interval 5s --health-retries 20
+    env:
+      DATABASE_URL: postgresql+asyncpg://marquee:marquee@localhost:5432/marquee
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { repository: ray0189/marquee, ref: a198707a2db1b001613a904ac3bb2e7791491036, path: prod }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Install both versions
+        run: |
+          python -m venv /tmp/prod && /tmp/prod/bin/pip install -q -r prod/api/requirements.txt
+          python -m venv /tmp/new && /tmp/new/bin/pip install -q -r api/requirements.txt
+      - name: Seed with production code, upgrade, verify, roll back
+        run: |
+          C=$PWD/scripts/migration_check.py
+          (cd prod/api && /tmp/prod/bin/python $C seed && /tmp/prod/bin/python $C snapshot /tmp/before.json)
+          (cd api && /tmp/new/bin/python $C migrate && /tmp/new/bin/python $C verify /tmp/before.json)
+          (cd prod/api && /tmp/prod/bin/python $C rollback /tmp/before.json)
+
   web:
     runs-on: ubuntu-latest
     defaults:
