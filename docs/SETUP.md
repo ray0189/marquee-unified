@@ -206,16 +206,16 @@ The database schema updates itself on start, and invite links and history are ke
 
 ## Backups
 
-The `backup` container saves a database dump and the session secret every night, keeping 14 days, in:
+Backups are encrypted (AES-256-GCM, with a password you choose) and set up in **Admin → Backup & Restore**:
+set a backup password, turn on the schedule (daily, keeps 14 by default) and optionally copy each backup to a NAS
+folder or S3-compatible storage. Each backup holds the database records that matter plus the session secret, so
+invite links, sessions and stored keys keep working after a restore. Scheduled backups are **off until you set a
+password and enable them**. See [docs/BACKUP-RESTORE.md](BACKUP-RESTORE.md).
 
-- `./backups` next to `compose.yaml`, or
-- the folder in `BACKUP_DIR` (in `.env`), e.g. `BACKUP_DIR=/mnt/storage/backups/marquee` so your existing backup
-  tool (Duplicati, Hyper Backup, restic…) picks it up.
-
-The session secret encrypts your stored keys and signs every invite link. Without it, a restored database can't
-use its keys and every link stops working, so always keep it with the dump.
-
-**Restore** on a fresh install:
+Upgrading from a version that had the old `backup` container: run `docker compose up -d --remove-orphans` once
+to stop it. Files it already wrote in `./backups` (or `BACKUP_DIR`) are left where they are; they are unencrypted
+and include the session secret, so delete them or keep them somewhere private once an encrypted backup exists.
+The old manual restore still works for those files:
 
 ```bash
 docker compose up -d && docker compose stop api worker

@@ -1,13 +1,17 @@
 # Backup & Restore
 
-Marquee has two backup mechanisms. Both can run at the same time.
+Marquee has one backup system: encrypted backups, managed in Admin → Backup & Restore.
 
-| | Encrypted backups (Admin → Backup & Restore) | Nightly `backup` container |
-|---|---|---|
-| What | Application data + signing secret, one encrypted file | `pg_dump` of the whole database + `session_secret` copy |
-| Protection | AES-256-GCM, password (scrypt) | none (plain gzip; protect the folder) |
-| Where | `/data/backups` in the appdata volume, plus a NAS folder or S3 / R2 / B2 | `./backups` (or `BACKUP_DIR`) on the host |
-| Restore | From the admin panel, applied on restart, with a safety backup first | by hand with `psql` (docs/SETUP.md) |
+| | |
+|---|---|
+| What | Application data + signing secret, one encrypted file |
+| Protection | AES-256-GCM, password (scrypt) |
+| Where | `/data/backups` in the appdata volume, plus a NAS folder or S3 / R2 / B2 |
+| Restore | From the admin panel, applied on restart, with a safety backup first |
+| Schedule | Off until a backup password is set and the schedule is enabled |
+
+The older nightly `backup` container (plain `pg_dump` + a plaintext copy of the session secret) was removed:
+it wrote the signing secret unencrypted to the host. See docs/SETUP.md for upgrading from it.
 
 ## What a backup contains
 

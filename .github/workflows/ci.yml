@@ -85,13 +85,11 @@ jobs:
           [ "$code" = 404 ] || { echo "admin API reachable on the public port ($code)"; exit 1; }
       - name: Worker is running
         run: '[ "$(docker compose ps worker --format "{{.State}}")" = running ]'
-      - name: Session secret exists and the first backup has it
+      - name: Session secret exists and no plaintext backup container is running
         run: |
           docker compose exec -T api test -s /data/session_secret
-          for i in $(seq 1 30); do docker compose logs backup | grep -q "backup written" && break; sleep 2; done
-          docker compose logs backup
-          docker compose logs backup | grep -q "backup written"
-          sudo test -s backups/session_secret
+          ! docker compose ps --services | grep -qx backup
+          [ ! -e backups ] || { echo "a plaintext ./backups folder was created"; exit 1; }
       - name: Logs on failure
         if: failure()
         run: docker compose ps -a; docker compose logs --tail 80

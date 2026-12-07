@@ -105,20 +105,15 @@ The admin panel isn't reachable through the tunnel: `/admin` and `/api/admin` re
 ## Settings
 
 Everything is optional. See [`.env.example`](.env.example) for the full list: ports, the public address,
-`MAX_DEVICES`, the backup folder, default sources and Cloudflare Access for the admin host.
+`MAX_DEVICES`, default sources and Cloudflare Access for the admin host.
 
 ## Backups
 
-A `backup` container writes a nightly database dump plus the session secret into `./backups` (or `BACKUP_DIR`)
-and keeps 14 days. The session secret encrypts your stored keys and signs every invite link, so keep it with the
-dump. Point your own backup tool (Duplicati, restic, …) at that folder.
-
-To restore, start a fresh install, stop it, put `session_secret` into the `appdata` volume, then load the dump
-into Postgres:
-
-```bash
-gunzip -c marquee-DATE.sql.gz | docker compose exec -T postgres psql -U marquee marquee
-```
+Backups are encrypted (AES-256-GCM, with a password you choose) and set up in **Admin → Backup & Restore**:
+set a backup password, turn on the schedule (daily, keeps 14 by default) and optionally copy each backup to a NAS
+folder or S3-compatible storage. Each backup holds the database records that matter plus the session secret, so
+invite links, sessions and stored keys keep working after a restore. Scheduled backups are **off until you set a
+password and enable them**. See [docs/BACKUP-RESTORE.md](docs/BACKUP-RESTORE.md).
 
 ## Updating
 
