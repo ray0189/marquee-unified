@@ -10,7 +10,9 @@
 import type { Conversion, Input, InputAudioTrack } from "mediabunny";
 import { isManagedMse, msConstructor } from "./device";
 
-export class RemuxUnsupported extends Error {}
+export class RemuxUnsupported extends Error {
+  override name = "RemuxUnsupported"; // survives minification, so failure.ts can recognise it
+}
 
 export interface RemuxAudio {
   index: number;

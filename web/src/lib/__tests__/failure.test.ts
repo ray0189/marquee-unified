@@ -16,10 +16,23 @@ describe("classify", () => {
     expect(classify({ code: 3, message: "PIPELINE_ERROR_DECODE" })).toBe("media");
     expect(classify({ code: 4, message: "MEDIA_ERR_SRC_NOT_SUPPORTED" })).toBe("media");
     expect(classify(new Error("Unsupported codec hev1"))).toBe("media");
+    expect(classify(Object.assign(new Error("No video track"), { name: "RemuxUnsupported" }))).toBe("media");
+    expect(classify(Object.assign(new Error("x"), { name: "NotSupportedError" }))).toBe("media");
+  });
+  it("does not call an unexplained error incompatibility", () => {
+    expect(classify(new Error("Something went wrong"))).toBe("unknown");
+    expect(classify(undefined)).toBe("unknown");
+    expect(classify({})).toBe("unknown");
   });
 });
 
-describe("nextStep: the transcode is never a response to the network", () => {
+describe("nextStep: the transcode is never a response to the network or an unknown error", () => {
+  it("retries the same file on an unknown error, then gives up without transcoding", () => {
+    const tried = new Set<string>(["direct", "remux"]);
+    for (let n = 0; n < NET_RETRIES; n++) expect(nextStep("remux", "unknown", tried, n, true).do).toBe("retry");
+    expect(nextStep("remux", "unknown", tried, NET_RETRIES, true).do).toBe("give-up");
+    expect(nextStep("direct", "unknown", none, 0, true)).toEqual({ do: "remux" });
+  });
   it("retries the same file on network trouble, then gives up without transcoding", () => {
     for (const from of ["direct", "remux"] as const) {
       const tried = new Set<string>(["direct", "remux"]);

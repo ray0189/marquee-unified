@@ -26,3 +26,8 @@ only by media incompatibility.
   (decision Q1).
 - The rule has unit tests (`web/src/lib/__tests__/failure.test.ts`). Real-network behaviour still has to be
   checked in the device benchmarks.
+
+**Update (pre-NAS review):** errors are classified as `media`, `network` or `unknown`. Only `media` needs positive
+evidence (MediaError 3/4, `RemuxUnsupported`, `NotSupportedError`, codec/decode/demux/format/SourceBuffer
+messages). `unknown` is handled like `network`: the same file is retried, then playback gives up. It never leads
+to the transcode. The proactive Dolby Vision transcode warm-up on the server was removed for the same reason.
