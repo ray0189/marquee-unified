@@ -1,6 +1,5 @@
 """Turn (hash, season, episode) into something a browser can play."""
 
-import asyncio
 import json
 import mimetypes
 from urllib.parse import urlsplit
@@ -108,28 +107,6 @@ def _mime(name: str) -> str:
     )
 
 
-_warming: set[asyncio.Task] = set()
-
-
-def _warm(coro) -> None:
-    """Fire-and-forget that keeps a reference (so it isn't garbage-collected) and never surfaces errors."""
-    async def run():
-        try:
-            await coro
-        except Exception:  # noqa: BLE001  (the player asks again for real and gets a proper error then)
-            pass
-
-    t = asyncio.create_task(run())
-    _warming.add(t)
-    t.add_done_callback(_warming.discard)
-
-
-def _likely_transcode(hints: dict) -> bool:
-    # DTS and TrueHD are decoded on the viewer's device now, so only Dolby Vision (non-Apple) still lands on
-    # TorBox's transcode often enough to be worth starting early.
-    return "DV" in (hints.get("hdr") or [])
-
-
 def _short(name: str) -> str:
     return name.rsplit("/", 1)[-1]
 
@@ -154,12 +131,6 @@ async def play(
     if p.name != "torbox":
         return await _play_other(p, item, f, base, info_hash, mode, audio_index, subtitle_index, link_id, device_id)
     tb = p  # TorBox: exactly the pre-provider-layer flow (same Redis keys, same responses)
-
-    if mode == "direct" and _likely_transcode(hints):
-        # The player will probably end up asking for TorBox's transcode (browsers can't play DTS/TrueHD-only
-        # audio or, outside Safari, Dolby Vision). Start it now so it's ready when the player switches,
-        # instead of only after the player has tried the file and given up.
-        _warm(play(info_hash, season, episode, "hls", ip, None, None, link_id, film, device_id, provider))
 
     if mode == "direct":
         # TorBox's CDN links can embed the account key. Such a link never reaches a browser: the file is
